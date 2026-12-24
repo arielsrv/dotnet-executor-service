@@ -22,7 +22,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ ubuntu-latest, windows-latest, macos-latest ]
+        # macOS hosted runners are often short on capacity and a job that never gets one fails the PR
+        # after 15 minutes without running a step, so macOS only runs on pushes to main.
+        os: ${{ fromJSON(github.event_name == 'push'
+          && '["ubuntu-latest", "windows-latest", "macos-latest"]'
+          || '["ubuntu-latest", "windows-latest"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
