@@ -63,15 +63,17 @@ public sealed class AsyncSubmitTests
         int running = 0;
         int peak = 0;
 
-        Task[] all = Enumerable.Range(0, submissions)
-            .Select(_ => executor.Submit(async () =>
-            {
-                int current = Interlocked.Increment(ref running);
-                InterlockedMax(ref peak, current);
-                await Task.Delay(20, Ct);
-                Interlocked.Decrement(ref running);
-            }))
-            .ToArray();
+        Task[] all =
+        [
+            .. Enumerable.Range(0, submissions)
+                .Select(_ => executor.Submit(async () =>
+                {
+                    int current = Interlocked.Increment(ref running);
+                    InterlockedMax(ref peak, current);
+                    await Task.Delay(20, Ct);
+                    Interlocked.Decrement(ref running);
+                })),
+        ];
 
         await Task.WhenAll(all).WaitAsync(Timeout, Ct);
 

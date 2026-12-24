@@ -228,7 +228,7 @@ public sealed class ExecutorMetricsTests
 
         public List<double> Values(string name)
         {
-            return Snapshot(name).Select(m => m.Value).ToList();
+            return [.. Snapshot(name).Select(m => m.Value)];
         }
 
         public object? Tag(string name, string tagKey)
@@ -238,17 +238,19 @@ public sealed class ExecutorMetricsTests
 
         public List<object?> Tags(string name, string tagKey)
         {
-            return Snapshot(name).Select(m => m.Tags[tagKey]).ToList();
+            return [.. Snapshot(name).Select(m => m.Tags[tagKey])];
         }
 
         private List<Measured> Snapshot(string name)
         {
             lock (_gate)
             {
-                return _measurements
-                    .Where(m => string.Equals(m.Name, name, StringComparison.Ordinal))
-                    .Where(_accept)
-                    .ToList();
+                return
+                [
+                    .. _measurements
+                        .Where(m => string.Equals(m.Name, name, StringComparison.Ordinal))
+                        .Where(_accept),
+                ];
             }
         }
 
