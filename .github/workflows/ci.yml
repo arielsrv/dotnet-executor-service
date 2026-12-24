@@ -102,6 +102,28 @@ jobs:
           echo "line-rate=$line branch-rate=$branch"
           test "$line" = "1" && test "$branch" = "1"
 
+      # Coverage summary for the job page and, on pull requests, for the comment the coverage-comment job
+      # posts. Runs even when the gate fails, so the summary shows what is missing. Method coverage is a
+      # paid ReportGenerator feature, so its "only available for sponsors" row is dropped.
+      - name: Coverage report
+        if: '!cancelled() && runner.os == ''Linux'''
+        run: |
+          test -f TestResults/coverage.cobertura.xml || exit 0
+          dotnet tool restore
+          dotnet reportgenerator -reports:TestResults/coverage.cobertura.xml -targetdir:TestResults/coverage \
+            -title:ExecutorService -tag:"$(git describe --tags --always)" \
+            -reporttypes:"Html_BlueRed;MarkdownSummaryGithub"
+          sed -i '/only available for sponsors/d' TestResults/coverage/SummaryGithub.md
+          cat TestResults/coverage/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload coverage report
+        if: '!cancelled() && runner.os == ''Linux'''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: coverage
+          path: TestResults/coverage/
+          if-no-files-found: ignore
+
       - name: Pack
         if: runner.os == 'Linux'
         run: dotnet pack src/ExecutorService/ExecutorService.csproj --configuration Release --no-build --output artifacts/
@@ -113,3 +135,44 @@ jobs:
           name: nupkg
           path: artifacts/*.*nupkg
           if-no-files-found: error
+
+  # Posts the coverage summary on the pull request and updates that same comment on later pushes. A job
+  # of its own so that only it gets write access to pull requests, not the build and the tools it runs.
+  coverage-comment:
+    name: Coverage comment
+    needs: build
+    # Same-repo pull requests only: forks and Dependabot get a read-only token, so commenting would fail.
+    if: >-
+      !cancelled()
+      && github.event_name == 'pull_request'
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Download coverage report
+        id: download
+        continue-on-error: true # no report when the build failed before coverage: nothing to post then
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: coverage
+          path: coverage
+
+      - name: Post or update the comment
+        if: steps.download.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          marker='<!-- coverage-summary -->'
+          { echo "$marker"; cat coverage/SummaryGithub.md; } > body.md
+          id=$(gh api --paginate "repos/$REPO/issues/$PR/comments" \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" \
+            | head -1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$id" -F body=@body.md > /dev/null
+          else
+            gh api -X POST "repos/$REPO/issues/$PR/comments" -F body=@body.md > /dev/null
+          fi
