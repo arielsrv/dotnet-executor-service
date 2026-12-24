@@ -160,7 +160,7 @@ public sealed class ThreadPoolExecutor : IExecutorService
         // Idempotent: cancelling an already-cancelled source is a no-op.
         _shutdownNow.Cancel();
 
-        List<Task> pending = new();
+        List<Task> pending = [];
         while (_queue.TryTake(out WorkItem? item))
         {
             item.Cancel();
