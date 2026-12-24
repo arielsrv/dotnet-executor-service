@@ -23,7 +23,7 @@ public sealed class ExecutorsTests
     [Fact]
     public async Task NewSingleThreadExecutor_RunsTasksSequentially()
     {
-        using IExecutorService executor = Executors.NewSingleThreadExecutor();
+        await using IExecutorService executor = Executors.NewSingleThreadExecutor();
         List<int> order = new();
 
         IEnumerable<Task> tasks = Enumerable.Range(0, 50).Select(i => executor.Submit(() =>
