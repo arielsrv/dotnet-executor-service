@@ -20,7 +20,7 @@ vars:
   ARTIFACTS_DIR: artifacts
   INSPECT_REPORT: '{{.RESULTS_DIR}}/inspectcode.txt'
   # Pinned so every machine and CI lint with the same rule set. Keep in sync with .github/workflows/ci.yml.
-  MARKDOWNLINT: markdownlint-cli2@0.23.2
+  MARKDOWNLINT: markdownlint-cli2@0.25.0
 
 env:
   DOTNET_NOLOGO: 'true'
