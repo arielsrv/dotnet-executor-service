@@ -90,6 +90,11 @@ tasks:
     desc: >-
       Publish the quick start sample as a native AOT binary and run it, proving the package keeps its
       IsAotCompatible promise end to end (same check CI runs)
+    env:
+      # Homebrew's dotnet is source-built: its native AOT pack links against OpenSSL, brotli and zstd
+      # from Homebrew, which clang does not search by default. Elsewhere this leaves LIBRARY_PATH as is.
+      LIBRARY_PATH:
+        sh: 'p=$(brew --prefix 2>/dev/null) && echo "$p/lib${LIBRARY_PATH:+:$LIBRARY_PATH}" || echo "${LIBRARY_PATH:-}"'
     cmds:
       - rm -rf {{.ARTIFACTS_DIR}}/aot
       - dotnet publish {{.QUICKSTART_PROJECT}} --configuration Release -p:PublishAot=true -o {{.ARTIFACTS_DIR}}/aot
