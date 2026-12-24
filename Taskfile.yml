@@ -16,6 +16,9 @@ vars:
   COVERAGE_FRAMEWORK: net11.0
   COVERAGE_FILE: '{{.RESULTS_DIR}}/coverage.cobertura.xml'
   COVERAGE_REPORT_DIR: '{{.RESULTS_DIR}}/coverage'
+  # Outside RESULTS_DIR, which `coverage` wipes: reportgenerator appends each run here and draws the
+  # coverage trend chart from it. Git-ignored, so the history is per machine.
+  COVERAGE_HISTORY_DIR: .coverage-history
   COVERAGE_THRESHOLD: '{{.COVERAGE_THRESHOLD | default "100"}}'
   ARTIFACTS_DIR: artifacts
   INSPECT_REPORT: '{{.RESULTS_DIR}}/inspectcode.txt'
@@ -147,7 +150,10 @@ tasks:
         dotnet reportgenerator
         -reports:{{.COVERAGE_FILE}}
         -targetdir:{{.COVERAGE_REPORT_DIR}}
-        -reporttypes:"Html;TextSummary;MarkdownSummaryGithub"
+        -historydir:{{.COVERAGE_HISTORY_DIR}}
+        -title:ExecutorService
+        -tag:"$(git describe --tags --always --dirty 2>/dev/null || echo local)"
+        -reporttypes:"Html_BlueRed;TextSummary;MarkdownSummaryGithub"
       - cat {{.COVERAGE_REPORT_DIR}}/Summary.txt
 
   coverage:check:
