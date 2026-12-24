@@ -155,6 +155,9 @@ coverage*.json
 coverage*.xml
 coverage*.info
 
+# ReportGenerator coverage history (task coverage)
+.coverage-history/
+
 # Visual Studio code coverage results
 *.coverage
 *.coveragexml
