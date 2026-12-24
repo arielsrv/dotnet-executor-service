@@ -34,6 +34,6 @@ public sealed class RejectedExecutionExceptionTests
     [Fact]
     public void IsAnInvalidOperationException()
     {
-        Assert.IsAssignableFrom<InvalidOperationException>(new RejectedExecutionException());
+        Assert.IsType<InvalidOperationException>(new RejectedExecutionException(), exactMatch: false);
     }
 }
