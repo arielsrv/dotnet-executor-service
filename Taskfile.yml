@@ -190,12 +190,20 @@ tasks:
     deps: [ tools ]
     cmds:
       - mkdir -p {{.RESULTS_DIR}}
+      - rm -f {{.INSPECT_REPORT}}
+      # --verbosity=FATAL: inspectcode 2026.3.2 cannot load the .NET 11 SDK's analyzers' code fixers
+      # (System.Composition.AttributedModel 11.0 is missing from its Roslyn host) and logs ~1400 errors
+      # that do not affect the report. Go back to WARN once a ReSharper CLI release fixes it.
       - >-
         dotnet jb inspectcode {{.SOLUTION}} --severity=WARNING --format=Text
-        --output={{.INSPECT_REPORT}} --verbosity=WARN
-      # inspectcode exits 0 whether or not it found anything, so the gate is the report: a finding is a
-      # line ending in "<file>:<line> <message>", and one is enough to fail.
+        --output={{.INSPECT_REPORT}} --verbosity=FATAL
+      # inspectcode exits 0 whether or not it found anything, so the gate is the report: it must exist
+      # (FATAL also hides why inspectcode died), and a finding is a line ending in
+      # "<file>:<line> <message>", one of which is enough to fail.
       - |
+        if [ ! -f {{.INSPECT_REPORT}} ]; then
+          echo "ReSharper inspections produced no report"; exit 1
+        fi
         cat {{.INSPECT_REPORT}}; echo
         if grep -qE '\.cs:[0-9]+ ' {{.INSPECT_REPORT}}; then
           echo "ReSharper inspections found issues"; exit 1

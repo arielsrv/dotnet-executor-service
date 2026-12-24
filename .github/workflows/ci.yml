@@ -57,14 +57,16 @@ jobs:
         run: dotnet build --configuration Release --no-restore
 
       # The inspections Rider shows in the editor, over the whole solution; severities are tuned in
-      # .editorconfig. inspectcode exits 0 whether or not it found anything, so the gate is the report.
+      # .editorconfig. inspectcode exits 0 whether or not it found anything, so the gate is the report
+      # (jq fails the step if it is missing). --verbosity=FATAL hides ~1400 harmless errors from
+      # inspectcode 2026.3.2 failing to load the .NET 11 SDK's code fixers; go back to WARN once fixed.
       - name: ReSharper inspections
         if: runner.os == 'Linux'
         run: |
           dotnet tool restore
           mkdir -p TestResults
           dotnet jb inspectcode ExecutorService.slnx --severity=WARNING --format=Sarif \
-            --output=TestResults/inspectcode.sarif --verbosity=WARN
+            --output=TestResults/inspectcode.sarif --verbosity=FATAL
           jq -r '.runs[].results[] | "\(.locations[0].physicalLocation.artifactLocation.uri):\(.locations[0].physicalLocation.region.startLine) \(.ruleId): \(.message.text)"' \
             TestResults/inspectcode.sarif
           test "$(jq '[.runs[].results[]] | length' TestResults/inspectcode.sarif)" = "0"
